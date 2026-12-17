@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="UIscript 1.0 — среда для быстрой разработки интерфейсов и веб-приложений на простом русском языке.">
+  <meta name="description" content="UIscript 1.1 — среда для быстрой разработки интерфейсов и веб-приложений на простом русском языке.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Ctext x='16' y='21' font-family='Arial,sans-serif' font-size='13' font-weight='700' fill='white' text-anchor='middle'%3EU%3C/text%3E%3C/svg%3E">
   <title>UIscript — среда разработки</title>
   <style>
@@ -284,6 +284,36 @@
     .pane-title { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: .2px; }
     .pane-hint { color: var(--muted); font-weight: 600; font-size: 12px; text-align: right; }
     .chip { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; color: #93c5fd; background: rgba(59, 130, 246, .12); border: 1px solid rgba(59, 130, 246, .28); }
+
+    .snippet-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+      padding: 6px 10px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      background: var(--panel);
+      border-bottom: 1px solid rgba(36, 48, 68, .95);
+    }
+
+    .snip-btn {
+      flex: 0 0 auto;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      background: #162036;
+      border: 1px solid var(--line-2);
+      border-radius: 7px;
+      padding: 4px 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .14s ease, border-color .14s ease;
+    }
+
+    .snip-btn:hover { background: #1c2842; border-color: #3a4a68; }
+    .snip-btn:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
 
     .editor-body {
       flex: 1;
@@ -938,8 +968,7 @@
     }
 
     #preview .uis-input,
-    #preview .uis-textarea,
-    #preview .uis-range {
+    #preview .uis-textarea {
       width: 100%;
       padding: 9px 10px;
       border: 1px solid #cbd5e1;
@@ -947,6 +976,12 @@
       font: inherit;
       background: #fff;
       outline: none;
+    }
+
+    #preview .uis-range {
+      width: 100%;
+      cursor: pointer;
+      touch-action: pan-y;
     }
 
     #preview .uis-input:focus,
@@ -1074,13 +1109,14 @@
     <symbol id="i-desktop" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
     <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
   </svg>
 
   <header class="app-header">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">U</span>
       <span>UIscript</span>
-      <span class="version">1.0</span>
+      <span class="version">1.1</span>
     </div>
 
     <nav class="menubar" aria-label="Главное меню">
@@ -1094,6 +1130,8 @@
           <button type="button" class="menu-item" role="menuitem" id="downloadBtn"><span>Скачать приложение (.html)</span></button>
           <div class="menu-sep"></div>
           <button type="button" class="menu-item" role="menuitem" id="shareBtn"><span>Скопировать ссылку на код</span></button>
+          <div class="menu-sep"></div>
+          <button type="button" class="menu-item" role="menuitem" id="newSessionBtn"><span>Новая сессия ученика…</span></button>
         </div>
       </div>
       <div class="menu-wrap">
@@ -1111,6 +1149,8 @@
           <div class="menu-sep"></div>
           <button type="button" class="menu-item" role="menuitem" id="viewConsoleBtn" aria-pressed="true"><span>Консоль</span></button>
           <button type="button" class="menu-item" role="menuitem" id="autoBtn" aria-pressed="false"><span>Автозапуск при вводе</span></button>
+          <button type="button" class="menu-item" role="menuitem" id="sharedPcBtn" aria-pressed="false"><span>Режим общего ПК</span></button>
+          <button type="button" class="menu-item" role="menuitem" id="noLimitsBtn" aria-pressed="false"><span>Снять лимиты (осторожно!)</span></button>
           <div class="menu-sep"></div>
           <button type="button" class="menu-item" role="menuitem" id="fontPlus"><span>Увеличить шрифт</span></button>
           <button type="button" class="menu-item" role="menuitem" id="fontMinus"><span>Уменьшить шрифт</span></button>
@@ -1124,7 +1164,7 @@
 
     <div class="header-actions">
       <div id="appStatus" class="status-pill ready" role="status" aria-live="polite">Готов к работе</div>
-      <button id="previewBtn" type="button" class="btn" title="Открыть окно предпросмотра"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg><span class="lbl">Предпросмотр</span></button>
+      <button id="headerDownloadBtn" type="button" class="btn" title="Скачать приложение (.html)"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">Скачать HTML</span></button>
       <button id="runBtn" type="button" class="btn primary" title="Запустить и открыть предпросмотр (Ctrl+Enter)"><svg class="ic fill" aria-hidden="true"><use href="#i-play"/></svg><span class="lbl">Запустить</span></button>
     </div>
     <input id="fileInput" type="file" accept=".uis,.txt,.html,.htm,text/*,application/octet-stream" class="hidden">
@@ -1134,7 +1174,17 @@
     <section class="pane editor-pane">
       <div class="pane-header">
         <div class="pane-title">Редактор <span id="autoChip" class="chip hidden">Автозапуск</span></div>
-        <div class="pane-hint">UIscript 1.0</div>
+        <div class="pane-hint">UIscript 1.1</div>
+      </div>
+      <div id="snippetBar" class="snippet-bar" role="toolbar" aria-label="Быстрая вставка элементов">
+        <button type="button" class="snip-btn" data-snippet="window" title="Вставить окно">+ Окно</button>
+        <button type="button" class="snip-btn" data-snippet="heading" title="Вставить заголовок">+ Заголовок</button>
+        <button type="button" class="snip-btn" data-snippet="text" title="Вставить текст">+ Текст</button>
+        <button type="button" class="snip-btn" data-snippet="button" title="Вставить кнопку с событием «нажми»">+ Кнопка</button>
+        <button type="button" class="snip-btn" data-snippet="field" title="Вставить поле ввода">+ Поле</button>
+        <button type="button" class="snip-btn" data-snippet="row" title="Вставить строку">+ Строка</button>
+        <button type="button" class="snip-btn" data-snippet="if" title="Вставить условие «если»">+ Если</button>
+        <button type="button" class="snip-btn" data-snippet="timer" title="Вставить таймер «через»">+ Таймер</button>
       </div>
       <div class="editor-body">
         <div id="lineNumbers" aria-hidden="true">1</div>
@@ -1223,8 +1273,25 @@
           Пишите по одному элементу на строку. Свойства и события указываются с отступом на следующей строке.
           События заканчиваются двоеточием. Комментарии — <code>//</code> в начале строки или после кода.
         </p>
+        <p>
+          Над редактором есть панель <b>быстрой вставки</b>: «+ Окно», «+ Кнопка», «+ Если» и другие кнопки вставляют готовый шаблон и ставят курсор внутрь. Вставку можно отменить через <kbd>Ctrl</kbd>+<kbd>Z</kbd>.
+        </p>
 
         <div class="cols">
+          <section>
+            <h4>Новое: проще для новичков</h4>
+            <ul>
+              <li><b>Текст без кавычек</b>, если он из нескольких слов: <code>заголовок Привет мир</code>, <code>текст Добро пожаловать</code>, <code>показать Привет мир</code>, <code>сообщение Готово</code>.</li>
+              <li>Кавычки нужны, если в тексте есть <code>и</code>, <code>или</code>, <code>не</code> или знаки вроде <code>+</code> и <code>(</code>. Имя элемента ставится перед строкой в кавычках: <code>текст итог \"Текст\"</code>.</li>
+              <li><b>Минуты:</b> <code>каждую минуту:</code>, <code>каждые 2 мин:</code>, <code>через 5 минут:</code>. Поддерживаются также <code>min</code> и <code>minute</code>.</li>
+              <li><b>Повтор без слова «раз»:</b> <code>повторить 5:</code> — то же, что <code>повторить 5 раз:</code>.</li>
+              <li><b>Установка</b> с предлогами: <code>установить x на 5</code>, <code>установить x в 5</code>, <code>установить x = 5</code>, <code>установить x 5</code>.</li>
+              <li><b>Разговорные синонимы:</b> <code>надпись</code> = текст, <code>фото</code> и <code>изображение</code> = картинка, <code>написать</code> и <code>вывести</code> = показать, <code>уведомление</code> = сообщение, <code>ждать</code> и <code>пауза</code> = через, <code>цикл</code> = повторить, <code>задать</code> = установить.</li>
+              <li><b>Опечатки:</b> если первое слово отличается от команды на одну букву (например, <code>тексит</code>), UIscript исправит его сам и покажет жёлтое предупреждение в консоли.</li>
+              <li><b>Вид → Снять лимиты (осторожно!)</b> отключает защиту от зависания: 1 000 000 шагов, 10 000 повторов, 100 уровней рекурсии, 50 таймеров, 10 запросов и 15-секундный таймаут. Бесконечный цикл тогда может зависнуть вкладку, поэтому сохраняйте код заранее.</li>
+            </ul>
+          </section>
+
           <section>
             <h4>Элементы</h4>
             <ul>
@@ -1281,7 +1348,7 @@
             <ul>
               <li><code>показать "текст"</code></li>
               <li><code>сообщение "текст"</code></li>
-              <li><code>установить имя 5</code></li>
+              <li><code>установить имя 5</code>, <code>установить имя на 5</code>, <code>установить имя = 5</code></li>
               <li><code>добавить список значение</code></li>
               <li><code>удалить список 0</code></li>
               <li><code>очистить имя</code></li>
@@ -1291,6 +1358,14 @@
               <li><code>включить имя</code>, <code>отключить имя</code></li>
               <li><code>фокус имя</code></li>
               <li><code>запрос "url" в имя</code></li>
+              <li><code>остановить все</code> — сбросить таймеры, поставить видео и звуки на паузу, отменить запросы</li>
+              <li><code>остановить имя</code> — остановить таймер, видео, звук или запрос с этим именем</li>
+              <li><code>остановить</code> внутри <code>повторить</code> — досрочно выйти из цикла</li>
+              <li><code>загрузить счёт в память</code> — сохранить значение переменной «счёт» постоянно</li>
+              <li><code>выгрузить память в счёт</code> — прочитать сохранённое значение в переменную «счёт»</li>
+              <li><code>бип</code> — короткий сигнал 440 Гц, 200 мс. Частота и длительность задаются так: <code>бип 880 150</code> (английский: <code>beep</code>, <code>bip</code>)</li>
+              <li><code>звук "url"</code> или <code>звук имя "url"</code> — проиграть аудио. Разрешены адреса http, https, blob и data:audio (английский: <code>sound</code>, <code>audio</code>)</li>
+              <li><code>скопировать "текст"</code> — положить текст в буфер обмена (английский: <code>copy</code>, <code>clipboard</code>)</li>
             </ul>
           </section>
 
@@ -1315,7 +1390,7 @@
             <ul>
               <li><code>пусть x = 0</code></li>
               <li><code>x = 5</code></li>
-              <li><code>повторить 3 раза:</code> (внутри доступны <code>i</code> и <code>индекс</code>)</li>
+              <li><code>повторить 3 раза:</code> или <code>повторить 3:</code> (внутри доступны <code>i</code> и <code>индекс</code>)</li>
               <li>Интерполяция: <code>"Привет, {имя}!"</code></li>
               <li><code>x += 1</code>, <code>-=</code>, <code>*=</code>, <code>/=</code>, <code>%=</code> — короткие формы</li>
               <li><code>очистить x</code> для переменной делает её <code>null</code>, для поля — пустой строкой</li>
@@ -1326,6 +1401,8 @@
               <li><code>каждую секунду:</code></li>
               <li><code>каждые 5 сек:</code>, <code>каждые 500 мс:</code></li>
               <li><code>через 2 сек:</code> — один раз</li>
+              <li><code>каждую секунду тик:</code> — именованный таймер (имя перед двоеточием)</li>
+              <li><code>через 3 сек бомба:</code> — повторный запуск с тем же именем сбрасывает старый таймер</li>
             </ul>
             <p><b>Таймер без тела</b> просто обновляет реактивные надписи. Например, чтобы часы шли сами, достаточно:</p>
             <pre><code>заголовок "{сейчас()}"
@@ -1363,6 +1440,26 @@
               <li><code>обрезать(s)</code> — убрать пробелы по краям; <code>пусто(x)</code> — значение пустое (<code>""</code>, <code>null</code>, пустой список)</li>
               <li><code>сейчас()</code> — время, <code>дата()</code> — дата</li>
               <li><code>секунд_до("2026-06-15 18:00")</code> — сколько секунд осталось до даты. Для прошедших дат число отрицательное. Дата без времени («2026-06-15») считается с полуночи по местному времени.</li>
+              <li><code>память("ключ", 0)</code> — прочитать сохранённое значение (английский алиас: <code>memory</code>). Если его нет, вернётся второй аргумент, а без него — <code>null</code></li>
+            </ul>
+
+            <h4>Постоянная память</h4>
+            <p>
+              Значение переменной можно сохранить между запусками и открытиями страницы. Оно хранится в браузере под ключом <code>uis_mem_</code> и имя переменной:
+            </p>
+            <pre><code>пусть счёт = память("счёт", 0)
+
+текст "Очков: {счёт}"
+кнопка "+1"
+  нажми:
+    счёт = счёт + 1
+    загрузить счёт в память</code></pre>
+            <ul>
+              <li>Сохранить: <code>загрузить имя в память</code> (английский алиас: <code>save_mem</code>)</li>
+              <li>Прочитать в переменную: <code>выгрузить память в имя</code> (алиас: <code>load_mem</code>)</li>
+              <li>Сохраняется JSON, поэтому можно хранить числа, строки, логические значения и списки.</li>
+              <li>Режим общего ПК: в меню «Вид» включите «Режим общего ПК». Тогда код редактора и память хранятся только в текущей вкладке и стираются при её закрытии. Ранее сохранённые данные переносятся в эту вкладку.</li>
+              <li>Меню «Файл» → «Новая сессия ученика…» удаляет сохранённый код и всю память, сбрасывает редактор к стартовому примеру и очищает консоль.</li>
             </ul>
 
             <h4>Свои функции</h4>
@@ -1561,10 +1658,13 @@
       const saveSourceBtn = $('#saveSourceBtn');
       const newTabBtn = $('#newTabBtn');
       const shareBtn = $('#shareBtn');
+      const newSessionBtn = $('#newSessionBtn');
+      const sharedPcBtn = $('#sharedPcBtn');
+      const noLimitsBtn = $('#noLimitsBtn');
       const pasteCodeBtn = $('#pasteCodeBtn');
       const fileInput = $('#fileInput');
       const previewWindow = $('#previewWindow');
-      const previewBtn = $('#previewBtn');
+      const headerDownloadBtn = $('#headerDownloadBtn');
       const viewPreviewBtn = $('#viewPreviewBtn');
       const viewConsoleBtn = $('#viewConsoleBtn');
       const menuClearConsole = $('#menuClearConsole');
@@ -1588,17 +1688,90 @@
         );
 
       const CODE_KEY = 'uis_code_v1';
-      const storage = (action, key, value) => {
+      const MEM_PREFIX = 'uis_mem_';
+
+      const storage = (action, key, value, store) => {
         try {
-          return localStorage[action + 'Item'](key, value);
+          const target = store === undefined ? localStorage : store;
+          return target[action + 'Item'](key, value);
         } catch {
           return null;
         }
       };
+
+      // Активное хранилище для данных ученика: в режиме общего ПК — sessionStorage
+      // (стирается при закрытии вкладки), иначе — localStorage.
+      function pcStore() {
+        try {
+          const shared = typeof prefs !== 'undefined' && prefs !== null && prefs.sharedPc === true;
+          return shared ? window.sessionStorage : window.localStorage;
+        } catch {
+          return null;
+        }
+      }
+
       const safeStorage = {
-        get: () => storage('get', CODE_KEY),
-        set: (value) => storage('set', CODE_KEY, value)
+        get: () => storage('get', CODE_KEY, undefined, pcStore()),
+        set: (value) => storage('set', CODE_KEY, value, pcStore())
       };
+
+      // Ключи, относящиеся к данным ученика (код редактора и пользовательская память)
+      function userDataKeys(store) {
+        const keys = [];
+        try {
+          for (let i = 0; i < store.length; i++) {
+            const key = store.key(i);
+            if (key === CODE_KEY || (key && key.indexOf(MEM_PREFIX) === 0)) keys.push(key);
+          }
+        } catch {
+        }
+        return keys;
+      }
+
+      // Переносит данные ученика между localStorage и sessionStorage при переключении режима
+      function moveUserData(from, to) {
+        if (!from || !to) return;
+        userDataKeys(from).forEach(key => {
+          try {
+            to.setItem(key, from.getItem(key));
+            from.removeItem(key);
+          } catch {
+          }
+        });
+      }
+
+      function forgetUserData(store) {
+        userDataKeys(store).forEach(key => {
+          try {
+            store.removeItem(key);
+          } catch {
+          }
+        });
+      }
+
+      // Постоянная память: читает JSON по ключу 'uis_mem_' + key; при ошибке — значение по умолчанию.
+      function memRead(key, fallback) {
+        try {
+          const store = pcStore();
+          const raw = store ? store.getItem('uis_mem_' + key) : null;
+          if (raw === null || raw === undefined) return fallback;
+          return JSON.parse(raw);
+        } catch {
+          return fallback;
+        }
+      }
+
+      // Записывает значение в JSON по ключу 'uis_mem_' + key.
+      function memWrite(key, value) {
+        const store = pcStore();
+        if (!store) throw new Error('Хранилище браузера недоступно — значение не сохранено.');
+        const json = JSON.stringify(value === undefined ? null : value);
+        try {
+          store.setItem('uis_mem_' + key, json);
+        } catch {
+          throw new Error('Не удалось сохранить значение «' + key + '» (хранилище переполнено или закрыто).');
+        }
+      }
 
       const PREFS_KEY = 'uis_prefs_v1';
 
@@ -1614,14 +1787,16 @@
         storage('set', PREFS_KEY, JSON.stringify(prefs));
       }
 
-      const prefs = Object.assign({ autorun: false, fontSize: 13, consoleH: 200, consoleOpen: true, device: 'desktop' }, loadPrefs());
+      const prefs = Object.assign({ autorun: false, fontSize: 13, consoleH: 200, consoleOpen: true, device: 'desktop', sharedPc: false, noLimits: false }, loadPrefs());
       prefs.autorun = prefs.autorun === true;
+      prefs.sharedPc = prefs.sharedPc === true;
+      prefs.noLimits = prefs.noLimits === true;
       prefs.fontSize = Math.min(22, Math.max(10, Number(prefs.fontSize) || 13));
       prefs.consoleH = Math.min(600, Math.max(90, Number(prefs.consoleH) || 200));
       prefs.consoleOpen = prefs.consoleOpen !== false;
       prefs.device = prefs.device === 'mobile' ? 'mobile' : 'desktop';
 
-      const DEFAULT_CODE = `// UIscript 1.0 — стартовый пример
+      const DEFAULT_CODE = `// UIscript 1.1 — стартовый пример
 окно "Демо"
   заголовок "Привет, UIscript!"
   текст "Введите имя и нажмите «Поздороваться»."
@@ -2169,7 +2344,7 @@
           title: 'Обратный отсчёт',
           code: `// Отсчёт до события. Измените дату в строке «пусть дата_события» и подпись под таймером.
 // Формат даты: "ГГГГ-ММ-ДД ЧЧ:ММ" или "ГГГГ-ММ-ДД".
-пусть дата_события = "2027-02-09 18:00"
+пусть дата_события = "2028-02-09 18:00"
 
 пусть дней = 0
 пусть часов = 0
@@ -2210,7 +2385,7 @@
     центр
     цвет "#dc2626"
     невидимый если число_ли(секунд_до(дата_события))
-  текст "9 февраля 2027, 18:00"
+  текст "9 февраля 2028, 18:00"
     центр
     цвет "#64748b"
   разделитель
@@ -2297,6 +2472,40 @@
       невидимый если не число_ли(счёт)
     текст "С каждого: {округлить(число(счёт) * (1 + процент / 100) / число(людей), 2)} ₽"
       невидимый если не число_ли(счёт) или не число_ли(людей) или число(людей) < 1`
+        },
+        {
+          title: 'Кликер со звуком и рекордом',
+          code: `// Клик издаёт звук, рекорд сохраняется в памяти между запусками
+пусть счёт = 0
+пусть рекорд = память("рекорд", 0)
+
+окно "Кликер"
+  заголовок "Кликер со звуком"
+  текст "Счёт: {счёт}"
+    центр
+    размер 28
+    жирный
+  текст "Рекорд: {рекорд}"
+    центр
+    цвет "#64748b"
+  кнопка "Клик!"
+    нажми:
+      бип 880 60
+      счёт = счёт + 1
+      если счёт > рекорд
+        рекорд = счёт
+        загрузить рекорд в память
+  строка
+    кнопка "Сброс счёта"
+      нажми:
+        счёт = 0
+    кнопка "Скопировать рекорд"
+      нажми:
+        скопировать "Мой рекорд в кликере: {рекорд}"
+    кнопка "Сбросить рекорд"
+      нажми:
+        рекорд = 0
+        загрузить рекорд в память`
         }
       ];
 
@@ -2315,7 +2524,7 @@
       const ACTION_WORDS = new Set([
         'показать', 'сообщение', 'установить', 'добавить', 'удалить',
         'очистить', 'скрыть', 'открыть', 'переключить', 'включить', 'отключить', 'фокус',
-        'запрос'
+        'запрос', 'остановить', 'загрузить', 'выгрузить', 'бип', 'звук', 'скопировать'
       ]);
 
       const EVENT_WORDS = new Set(['нажми', 'измени', 'наведи', 'уход']);
@@ -2347,8 +2556,14 @@
         message: 'сообщение', alert: 'сообщение', toast: 'сообщение',
         set: 'установить', add: 'добавить', append: 'добавить', remove: 'удалить', delete: 'удалить',
         clear: 'очистить', hide: 'скрыть', open: 'открыть', toggle: 'переключить',
-        enable: 'включить', disable: 'отключить', focus: 'фокус',
-        click: 'нажми', change: 'измени', hover: 'наведи', leave: 'уход'
+        enable: 'включить', disable: 'отключить', focus: 'фокус', stop: 'остановить',
+        click: 'нажми', change: 'измени', hover: 'наведи', leave: 'уход',
+        save_mem: 'загрузить', load_mem: 'выгрузить',
+        beep: 'бип', bip: 'бип', sound: 'звук', audio: 'звук', copy: 'скопировать', clipboard: 'скопировать',
+        // Разговорные синонимы
+        'надпись': 'текст', 'фото': 'картинка', 'изображение': 'картинка',
+        'написать': 'показать', 'вывести': 'показать', 'уведомление': 'сообщение',
+        'ждать': 'через', 'пауза': 'через', 'цикл': 'повторить', 'задать': 'установить'
       };
 
       let runtime = null;
@@ -2800,6 +3015,42 @@
         return word + rest;
       }
 
+      // Расстояние Левенштейна между словами равно 1: одна замена, вставка или удаление символа.
+      function isOneEditAway(a, b) {
+        if (a === b || Math.abs(a.length - b.length) > 1) return false;
+        let i = 0, j = 0, edits = 0;
+        while (i < a.length && j < b.length) {
+          if (a[i] === b[j]) { i++; j++; continue; }
+          if (++edits > 1) return false;
+          if (a.length > b.length) i++;
+          else if (b.length > a.length) j++;
+          else { i++; j++; }
+        }
+        edits += (a.length - i) + (b.length - j);
+        return edits === 1;
+      }
+
+      // Первое слово строки, не распознанное ни как присваивание, ни как команда,
+      // но отличающееся на одну букву от ключевого слова (слова от 4 букв), исправляется.
+      function correctFirstWord(text) {
+        const first = getFirstWord(text);
+        if (first.length < 4 || matchAssignment(text)) return null;
+        if (FIRST_KW.has(first) || ELEMENT_WORDS.has(first) || PROP_WORDS.has(first) ||
+            ACTION_WORDS.has(first) || EVENT_WORDS.has(first) ||
+            Object.prototype.hasOwnProperty.call(EN_ALIASES, first)) return null;
+
+        const candidates = new Set();
+        for (const set of [FIRST_KW, ELEMENT_WORDS, PROP_WORDS, ACTION_WORDS, EVENT_WORDS]) {
+          for (const word of set) {
+            if (isOneEditAway(first, word)) candidates.add(word);
+          }
+        }
+        if (candidates.size !== 1) return null;
+
+        const word = Array.from(candidates)[0];
+        return { from: first, word, text: word + text.slice(first.length) };
+      }
+
       function preprocess(source) {
         const rawLines = String(source ?? '').split(/\r?\n/);
         const lines = [];
@@ -2811,7 +3062,13 @@
 
           const expanded = raw.replace(/\t/g, '  ');
           const indent = (expanded.match(/^\s*/) || [''])[0].length;
-          lines.push({ indent, text: localizeLine(trimmed), orig: trimmed, line: i + 1 });
+          let text = localizeLine(trimmed);
+          const fix = correctFirstWord(text);
+          if (fix) {
+            text = fix.text;
+            logConsole('warn', `Строка ${i + 1}: слово «${fix.from}» понято как «${fix.word}». Проверьте написание.`);
+          }
+          lines.push({ indent, text, orig: trimmed, line: i + 1 });
         }
 
         return lines;
@@ -2945,7 +3202,7 @@
 
       function parseRepeat(lines, index) {
         const current = lines[index];
-        const match = current.text.match(/^повторить\s+([\s\S]+?)\s+(?:раз(?:а)?|times?)\s*:?\s*$/i);
+        const match = current.text.match(/^повторить\s+([\s\S]+?)(?:\s+(?:раз(?:а)?|times?))?\s*:?\s*$/i);
         if (!match) throw new Error(`Строка ${current.line}: неверный синтаксис цикла «повторить».`);
 
         const [body, next] = parseBlockBody(lines, index + 1, current.indent);
@@ -2962,13 +3219,14 @@
 
       function parseTimer(lines, index) {
         const current = lines[index];
-        const match = current.text.match(/^(каждые|каждую|каждый|через)\s+(?:([\s\S]+?)\s+)?(мс|миллисекунд\p{L}*|сек\p{L}*|ms|millisecond\p{L}*|sec\p{L}*|s)\s*:?\s*$/iu);
+        const match = current.text.match(/^(каждые|каждую|каждый|через)\s+(?:([\s\S]+?)\s+)?(мс|миллисекунд\p{L}*|сек\p{L}*|мин\p{L}*|ms|millisecond\p{L}*|sec\p{L}*|min\p{L}*|s)(?:\s+([\p{L}\p{N}_$]+))?\s*:?\s*$/iu);
         if (!match) {
-          throw new Error(`Строка ${current.line}: неверный синтаксис таймера. Примеры: «каждую секунду:», «каждые 5 сек:», «через 2 сек:».`);
+          throw new Error(`Строка ${current.line}: неверный синтаксис таймера. Примеры: «каждую секунду:», «каждую минуту:», «каждые 5 сек:», «через 2 сек бомба:».`);
         }
 
         const mode = match[1].toLowerCase() === 'через' ? 'once' : 'every';
-        const unit = /^(м|ms|milli)/i.test(match[3]) ? 1 : 1000;
+        const unitWord = match[3].toLowerCase();
+        const unit = /^(мин|min)/.test(unitWord) ? 60000 : /^(м|ms|milli)/.test(unitWord) ? 1 : 1000;
         let amount = match[2] ? match[2].trim() : null;
 
         if (amount === null) {
@@ -2976,9 +3234,10 @@
           amount = '1';
         }
 
+        const name = match[4] || null;
         const [body, next] = parseBlockBody(lines, index + 1, current.indent);
         return {
-          node: { type: 'timer', mode, amount, unit, body, line: current.line },
+          node: { type: 'timer', mode, amount, unit, name, body, line: current.line },
           next
         };
       }
@@ -3138,7 +3397,7 @@
           throw new Error(`Строка ${current.line}: ${error.message}`);
         }
 
-        const args = parseElementArgs(kind, tokens);
+        const args = parseElementArgs(kind, tokens, rest);
         const [children, next] = parseBlockBody(lines, index + 1, current.indent);
 
         return {
@@ -3154,11 +3413,17 @@
         };
       }
 
-      function parseElementArgs(kind, tokens) {
+      function parseElementArgs(kind, tokens, raw = '') {
         let name = null;
         let text = null;
 
         if (!tokens.length) return { name, text };
+
+        // Текст без кавычек из нескольких слов склеивается в одну строку с пробелами.
+        const JOINED_TEXT_KINDS = ['заголовок', 'подзаголовок', 'текст', 'кнопка', 'окно'];
+        if (JOINED_TEXT_KINDS.includes(kind) && tokens.length >= 2 && !tokens.some(t => t.type === 'string')) {
+          return { name, text: String(raw).trim() };
+        }
 
         if (tokens[0].type === 'string') {
           text = tokenToText(tokens[0]);
@@ -3571,6 +3836,12 @@
           case 'дата':
           case 'date':
             return new Date().toLocaleDateString('ru-RU');
+          case 'память':
+          case 'memory': {
+            const key = String(args[0] == null ? '' : args[0]);
+            const fallback = args.length > 1 ? args[1] : null;
+            return memRead(key, fallback);
+          }
           case 'число_ли':
           case 'is_number':
           case 'isnumber': {
@@ -3694,8 +3965,9 @@
         return fn(context);
       }
 
-      function createRuntime() {
+      function createRuntime(options = {}) {
         return {
+          noLimits: options.noLimits === true,
           vars: Object.create(null),
           elements: new Map(),
           functions: new Map(),
@@ -3704,6 +3976,11 @@
           disposed: false,
           timers: [],
           pendingRequests: new Set(),
+          namedTimers: new Map(),
+          namedRequests: new Map(),
+          audioCtx: null,
+          activeAudio: new Set(),
+          namedAudio: new Map(),
           steps: 0,
           onError: reportRuntimeError
         };
@@ -3722,6 +3999,21 @@
             try { controller.abort(); } catch {}
           });
           rt.pendingRequests.clear();
+        }
+        if (rt.namedTimers) rt.namedTimers.clear();
+        if (rt.namedRequests) {
+          rt.namedRequests.forEach(set => set.clear());
+          rt.namedRequests.clear();
+        }
+        if (rt.activeAudio) {
+          rt.activeAudio.forEach(audio => stopAudioElement(audio));
+          rt.activeAudio.clear();
+        }
+        if (rt.namedAudio) rt.namedAudio.clear();
+        if (rt.audioCtx) {
+          const ctx = rt.audioCtx;
+          rt.audioCtx = null;
+          try { ctx.close().catch(() => {}); } catch {}
         }
       }
 
@@ -4580,12 +4872,13 @@
       function executeNode(node, rt, container, owner) {
         try {
           rt.steps = (rt.steps || 0) + 1;
-          if (rt.steps > 1000000) {
+          if (rt.noLimits !== true && rt.steps > 1000000) {
             throw new Error('Слишком много операций за один запуск — похоже на бесконечный цикл.');
           }
           executeNodeInner(node, rt, container, owner);
         } catch (error) {
           if (error && error.__uis_return) throw error;
+          if (error && error.__uis_break) throw error;
           if (error && error.lineAdded) throw error;
           const message = error && error.message ? error.message : String(error);
           const wrapped = new Error(`Строка ${node.line ?? '?'}: ${message}`);
@@ -4686,7 +4979,7 @@
 
       function callUserFunction(fn, args, rt, container, owner) {
         const depth = rt.depth || 0;
-        if (depth >= 100) {
+        if (rt.noLimits !== true && depth >= 100) {
           throw new Error('Слишком глубокая рекурсия функций (максимум 100 вложенных вызовов).');
         }
 
@@ -4737,7 +5030,7 @@
           throw new Error('Количество повторений должно быть числом.');
         }
 
-        if (times > 10000) {
+        if (rt.noLimits !== true && times > 10000) {
           throw new Error('Слишком много повторений (максимум 10000).');
         }
 
@@ -4755,7 +5048,12 @@
           for (let i = 1; i <= times; i++) {
             rt.vars.i = i;
             rt.vars['индекс'] = i - 1;
-            executeStatements(node.body, rt, container, owner);
+            try {
+              executeStatements(node.body, rt, container, owner);
+            } catch (error) {
+              if (error && error.__uis_break) break;
+              throw error;
+            }
           }
         } finally {
           rt.loopDepth = Math.max(0, (rt.loopDepth || 1) - 1);
@@ -4774,7 +5072,14 @@
 
         if (rt.dryRun) return;
         if (!rt.timers) rt.timers = [];
-        if (rt.timers.length >= 50) {
+        if (!rt.namedTimers) rt.namedTimers = new Map();
+
+        if (node.name && rt.namedTimers.has(node.name)) {
+          cancelTimerId(rt, rt.namedTimers.get(node.name));
+          rt.namedTimers.delete(node.name);
+        }
+
+        if (rt.noLimits !== true && rt.timers.length >= 50) {
           throw new Error('Слишком много таймеров (максимум 50).');
         }
 
@@ -4783,6 +5088,7 @@
         const forget = (id) => {
           const at = rt.timers.indexOf(id);
           if (at !== -1) rt.timers.splice(at, 1);
+          if (node.name && rt.namedTimers.get(node.name) === id) rt.namedTimers.delete(node.name);
         };
 
         const overlay = captureLocals(rt) || {};
@@ -4817,21 +5123,22 @@
           return ok;
         };
 
+        let id;
         if (node.mode === 'once') {
-          const id = setTimeout(() => {
+          id = setTimeout(() => {
             forget(id);
             run();
           }, ms);
-          rt.timers.push(id);
         } else {
-          const id = setInterval(() => {
+          id = setInterval(() => {
             if (!run()) {
               clearInterval(id);
               forget(id);
             }
           }, ms);
-          rt.timers.push(id);
         }
+        rt.timers.push(id);
+        if (node.name) rt.namedTimers.set(node.name, id);
       }
 
       const REQUEST_TIMEOUT_MS = 15000;
@@ -4884,7 +5191,7 @@
         if (rt.dryRun) return;
 
         if (!rt.pendingRequests) rt.pendingRequests = new Set();
-        if (rt.pendingRequests.size >= MAX_PENDING_REQUESTS) {
+        if (rt.noLimits !== true && rt.pendingRequests.size >= MAX_PENDING_REQUESTS) {
           throw new Error(`Слишком много одновременных запросов (максимум ${MAX_PENDING_REQUESTS}).`);
         }
 
@@ -4894,6 +5201,9 @@
 
         const controller = new AbortController();
         rt.pendingRequests.add(controller);
+        if (!rt.namedRequests) rt.namedRequests = new Map();
+        if (!rt.namedRequests.has(varName)) rt.namedRequests.set(varName, new Set());
+        rt.namedRequests.get(varName).add(controller);
 
         const options = {
           method,
@@ -4912,7 +5222,7 @@
           }
         }
 
-        const timeoutId = setTimeout(() => {
+        const timeoutId = rt.noLimits === true ? null : setTimeout(() => {
           try { controller.abort(); } catch {}
         }, REQUEST_TIMEOUT_MS);
 
@@ -4931,7 +5241,7 @@
           })
           .then((result) => {
             clearTimeout(timeoutId);
-            rt.pendingRequests.delete(controller);
+            releaseRequest(rt, varName, controller);
             if (rt.disposed) return;
 
             if (!result.ok) {
@@ -4945,11 +5255,13 @@
           })
           .catch((error) => {
             clearTimeout(timeoutId);
-            rt.pendingRequests.delete(controller);
+            releaseRequest(rt, varName, controller);
             if (rt.disposed) return;
 
             assignResult(rt, varName, null);
-            if (error && error.name === 'AbortError') {
+            if (controller.uisStopped) {
+              logConsole('info', `Запрос ${target.href}: остановлен.`);
+            } else if (error && error.name === 'AbortError') {
               logConsole('warn', `Запрос ${target.href}: отменён или истёк таймаут (${REQUEST_TIMEOUT_MS / 1000} с).`);
             } else {
               logConsole('error', `Запрос ${target.href}: ${describeError(error)}`);
@@ -4957,6 +5269,16 @@
             }
             refreshReactive(rt);
           });
+      }
+
+      // Аргумент «показать» и «сообщение»: фраза из нескольких слов без кавычек — это текст.
+      // Слова «и», «или», «не» и литералы оставляем выражениями, как и раньше.
+      function parseFreeText(raw, rt) {
+        const text = String(raw ?? '').trim();
+        const plainPhrase = /^[\p{L}\p{N}_$][\p{L}\p{N}_$ \t.,!?:;]*$/u.test(text) && /\s/.test(text);
+        const hasOperatorWord = /(^|\s)(и|или|не|and|or|not|true|false|null|истина|ложь)(?=\s|$)/iu.test(text);
+        if (plainPhrase && !hasOperatorWord) return interpolate(text, rt);
+        return parseActionValue(text, rt);
       }
 
       function executeAction(node, rt) {
@@ -4970,14 +5292,14 @@
 
         switch (action) {
           case 'показать': {
-            const value = parseActionValue(rest, rt);
+            const value = parseFreeText(rest, rt);
             if (rt.dryRun) break;
             logConsole('log', formatValue(value));
             break;
           }
 
           case 'сообщение': {
-            const value = parseActionValue(rest, rt);
+            const value = parseFreeText(rest, rt);
             const text = formatValue(value);
             if (rt.dryRun) break;
             logConsole('info', text);
@@ -4990,7 +5312,7 @@
             if (!match) throw new Error('Для «установить» нужно имя и значение.');
 
             const name = match[1];
-            const value = parseActionValue((match[2] || '').replace(/^=(?!=)\s*/, ''), rt);
+            const value = parseActionValue((match[2] || '').replace(/^(?:=(?!=)|(?:в|на)(?![\p{L}\p{N}_$]))\s*/iu, ''), rt);
             const meta = rt.elements.get(name);
 
             if (meta) {
@@ -5097,9 +5419,254 @@
             break;
           }
 
+          case 'остановить': {
+            if (rest === '') {
+              if (!rt.loopDepth) throw new Error('«остановить» без имени работает только внутри цикла «повторить».');
+              throw { __uis_break: true, line: node.line };
+            }
+            if (rest === 'все' || rest === 'all') {
+              if (rt.dryRun) break;
+              stopAllActivity(rt);
+              logConsole('info', 'Таймеры остановлены, видео и звуки на паузе, запросы отменены.');
+              break;
+            }
+            if (!/^[\p{L}\p{N}_$]+$/u.test(rest)) {
+              throw new Error('Синтаксис: «остановить», «остановить все» или «остановить имя».');
+            }
+            if (rt.dryRun) break;
+            if (!stopByName(rt, rest)) {
+              logConsole('warn', `«${rest}»: таймер, видео, звук или запрос с таким именем не найден.`);
+            }
+            break;
+          }
+
+          case 'загрузить': {
+            // загрузить имя в память — сохраняет значение переменной по ключу 'uis_mem_' + имя
+            const match = rest.match(/^([\p{L}\p{N}_$]+)\s+(?:в|into)\s+(?:память|memory)$/u);
+            if (!match) throw new Error('Синтаксис: «загрузить имя в память».');
+            const name = match[1];
+            if (rt.dryRun) break;
+            const value = getValueByName(name, rt);
+            if (value === undefined) throw new Error(`«${name}» не определено — нечего сохранить в память.`);
+            memWrite(name, value);
+            break;
+          }
+
+          case 'выгрузить': {
+            // выгрузить память в имя — читает значение по ключу 'uis_mem_' + имя в переменную
+            const match = rest.match(/^(?:память|memory)\s+(?:в|into)\s+([\p{L}\p{N}_$]+)$/u);
+            if (!match) throw new Error('Синтаксис: «выгрузить память в имя».');
+            const name = match[1];
+            if (rt.dryRun) break;
+            const value = memRead(name, null);
+            const meta = rt.elements.get(name);
+            if (meta) {
+              setElementValue(meta, value === null ? '' : value, rt);
+            } else {
+              rt.vars[name] = value;
+            }
+            break;
+          }
+
+          case 'бип': {
+            if (rt.dryRun) break;
+            const parts = rest.split(/\s+/).filter(Boolean);
+            if (parts.length > 2 || parts.some(part => !/^\d+(\.\d+)?$/.test(part))) {
+              throw new Error('Синтаксис: «бип» или «бип частота мс», например «бип 880 150».');
+            }
+            const freq = parts.length > 0 ? parseFloat(parts[0]) : 440;
+            const ms = parts.length > 1 ? parseFloat(parts[1]) : 200;
+            if (freq < 20 || freq > 20000) throw new Error('Частота бипа должна быть от 20 до 20000 Гц.');
+            if (ms < 1 || ms > 5000) throw new Error('Длительность бипа должна быть от 1 до 5000 мс.');
+            playBeep(rt, freq, ms);
+            break;
+          }
+
+          case 'звук': {
+            if (rt.dryRun) break;
+            const match = rest.match(/^(?:([\p{L}\p{N}_$]+)\s+)?("(?:\\.|[^"\\])*")$/u);
+            if (!match) throw new Error('Синтаксис: «звук "url"» или «звук имя "url"».');
+            const name = match[1] || '';
+            const url = unescapeText(match[2].slice(1, -1));
+            playSound(rt, name, url);
+            break;
+          }
+
+          case 'скопировать': {
+            const value = parseActionValue(rest, rt);
+            if (rt.dryRun) break;
+            copyText(formatValue(value)).then((ok) => {
+              if (ok) logConsole('info', 'Текст скопирован в буфер обмена.');
+              else logConsole('error', 'Не удалось скопировать текст: браузер не дал доступ к буферу обмена.');
+            });
+            break;
+          }
+
           default:
             throw new Error(`Неизвестное действие: «${action}».`);
         }
+      }
+
+      function cancelTimerId(rt, id) {
+        clearTimeout(id);
+        clearInterval(id);
+        if (rt.timers) {
+          const at = rt.timers.indexOf(id);
+          if (at !== -1) rt.timers.splice(at, 1);
+        }
+      }
+
+      function releaseRequest(rt, name, controller) {
+        if (rt.pendingRequests) rt.pendingRequests.delete(controller);
+        const set = rt.namedRequests && rt.namedRequests.get(name);
+        if (set) set.delete(controller);
+      }
+
+      function stopAllActivity(rt) {
+        (rt.timers || []).forEach(id => {
+          clearTimeout(id);
+          clearInterval(id);
+        });
+        rt.timers = [];
+        if (rt.namedTimers) rt.namedTimers.clear();
+
+        if (rt.activeAudio) {
+          rt.activeAudio.forEach(audio => stopAudioElement(audio));
+          rt.activeAudio.clear();
+        }
+        if (rt.namedAudio) rt.namedAudio.clear();
+
+        if (rt.preview && rt.preview.querySelectorAll) {
+          rt.preview.querySelectorAll('video').forEach(video => {
+            try { video.pause(); } catch {}
+          });
+        }
+
+        if (rt.pendingRequests) {
+          rt.pendingRequests.forEach(controller => {
+            controller.uisStopped = true;
+            try { controller.abort(); } catch {}
+          });
+          rt.pendingRequests.clear();
+        }
+        if (rt.namedRequests) {
+          rt.namedRequests.forEach(set => set.clear());
+          rt.namedRequests.clear();
+        }
+      }
+
+      function stopByName(rt, name) {
+        let found = false;
+
+        if (rt.namedTimers && rt.namedTimers.has(name)) {
+          cancelTimerId(rt, rt.namedTimers.get(name));
+          rt.namedTimers.delete(name);
+          found = true;
+        }
+
+        const meta = rt.elements ? rt.elements.get(name) : null;
+        if (meta && meta.kind === 'видео' && meta.root && typeof meta.root.pause === 'function') {
+          meta.root.pause();
+          found = true;
+        }
+
+        if (rt.namedAudio && rt.namedAudio.has(name)) {
+          const audio = rt.namedAudio.get(name);
+          stopAudioElement(audio);
+          rt.namedAudio.delete(name);
+          if (rt.activeAudio) rt.activeAudio.delete(audio);
+          found = true;
+        }
+
+        const set = rt.namedRequests && rt.namedRequests.get(name);
+        if (set && set.size) {
+          set.forEach(controller => {
+            controller.uisStopped = true;
+            try { controller.abort(); } catch {}
+          });
+          set.clear();
+          found = true;
+        }
+        return found;
+      }
+
+      // ---------- Звук и буфер обмена ----------
+
+      function playBeep(rt, freq, ms) {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) throw new Error('Браузер не поддерживает Web Audio API, поэтому бип недоступен.');
+        if (!rt.audioCtx || rt.audioCtx.state === 'closed') rt.audioCtx = new AudioCtor();
+        const ctx = rt.audioCtx;
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+
+        const now = ctx.currentTime;
+        const end = now + ms / 1000;
+        const attack = Math.min(0.01, ms / 2000);
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(0.2, now + attack);
+        gain.gain.setValueAtTime(0.2, end - attack);
+        gain.gain.linearRampToValueAtTime(0, end);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(end + 0.02);
+      }
+
+      function resolveAudioUrl(raw) {
+        const text = String(raw == null ? '' : raw).trim();
+        if (!text) throw new Error('Укажите адрес звука: звук "url".');
+
+        let parsed;
+        try {
+          parsed = new URL(text, window.location.href);
+        } catch {
+          throw new Error(`Некорректный адрес звука: «${text}».`);
+        }
+
+        const allowed = ['http:', 'https:', 'blob:'].includes(parsed.protocol) ||
+          (parsed.protocol === 'data:' && /^data:audio\//i.test(text));
+        if (!allowed) {
+          throw new Error(`Протокол «${parsed.protocol}» для звука запрещён. Разрешены http, https, blob и data:audio.`);
+        }
+        return parsed.href;
+      }
+
+      function stopAudioElement(audio) {
+        try {
+          audio.pause();
+          audio.currentTime = 0;
+        } catch {}
+      }
+
+      function playSound(rt, name, url) {
+        const href = resolveAudioUrl(url);
+        const audio = new Audio(href);
+        if (!rt.activeAudio) rt.activeAudio = new Set();
+        if (!rt.namedAudio) rt.namedAudio = new Map();
+
+        if (name) {
+          const previous = rt.namedAudio.get(name);
+          if (previous) {
+            stopAudioElement(previous);
+            rt.activeAudio.delete(previous);
+          }
+          rt.namedAudio.set(name, audio);
+        }
+        rt.activeAudio.add(audio);
+
+        audio.addEventListener('ended', () => {
+          rt.activeAudio.delete(audio);
+          if (name && rt.namedAudio.get(name) === audio) rt.namedAudio.delete(name);
+        });
+
+        audio.play().catch((error) => {
+          logConsole('error', `Звук «${url}» не воспроизвёлся: ${describeError(error)}`);
+        });
       }
 
       function runCode(source, options) {
@@ -5123,7 +5690,7 @@
 
         previewEmpty.classList.add('hidden');
         preview.classList.remove('hidden');
-        runtime = createRuntime();
+        runtime = createRuntime({ noLimits: prefs.noLimits });
 
         try {
           const program = parseProgram(preprocess(code));
@@ -5198,6 +5765,8 @@
         stripInlineComment,
         preprocess,
         localizeLine,
+        isOneEditAway,
+        correctFirstWord,
         parseProgram,
         parseStatements,
         parseStatement,
@@ -5244,6 +5813,9 @@
         parseQuoted,
         parsePropValue,
         parseActionValue,
+        pcStore,
+        memRead,
+        memWrite,
         px,
         toCss,
         toBoolean,
@@ -5273,7 +5845,17 @@
         executeRepeat,
         executeTimer,
         executeAction,
+        parseFreeText,
         executeRequest,
+        releaseRequest,
+        cancelTimerId,
+        stopAllActivity,
+        stopByName,
+        playBeep,
+        resolveAudioUrl,
+        stopAudioElement,
+        playSound,
+        copyText,
         parseRequestClause,
         ExprParser
       };
@@ -5287,6 +5869,7 @@
         lines.push('var CONTROL_WORDS = ' + JSON.stringify(CONTROL_WORDS) + ';');
         lines.push('var CONTAINER_WORDS = ' + JSON.stringify(CONTAINER_WORDS) + ';');
         lines.push('var EN_ALIASES = ' + JSON.stringify(EN_ALIASES) + ';');
+        lines.push('var FIRST_KW = new Set(' + JSON.stringify(Array.from(FIRST_KW)) + ');');
         lines.push('var FLAG_STYLES = ' + JSON.stringify(FLAG_STYLES) + ';');
         lines.push('var IMAGE_PLACEHOLDER = ' + JSON.stringify(IMAGE_PLACEHOLDER) + ';');
         lines.push('var REQUEST_TIMEOUT_MS = ' + REQUEST_TIMEOUT_MS + ';');
@@ -5408,7 +5991,13 @@
           '    disposed: false,',
           '    timers: [],',
           '    pendingRequests: new Set(),',
+          '    namedTimers: new Map(),',
+          '    namedRequests: new Map(),',
+          '    audioCtx: null,',
+          '    activeAudio: new Set(),',
+          '    namedAudio: new Map(),',
           '    steps: 0,',
+          '    noLimits: ' + (prefs.noLimits ? 'true' : 'false') + ',',
           '    depth: 0,',
           '    onError: function (error) { showToast(describeError(error)); }',
           '  };',
@@ -5489,7 +6078,7 @@
       }
 
       function dryRunSource(source) {
-        const rt = createRuntime();
+        const rt = createRuntime({ noLimits: prefs.noLimits });
         rt.dryRun = true;
         rt.doc = document.implementation.createHTMLDocument('');
         rt.preview = rt.doc.createElement('div');
@@ -6112,7 +6701,7 @@
         pwFullscreen.setAttribute('aria-pressed', String(!!document.fullscreenElement));
       });
 
-      previewBtn.addEventListener('click', () => openPreview());
+      headerDownloadBtn.addEventListener('click', () => downloadCode());
       viewPreviewBtn.addEventListener('click', () => openPreview());
       pwClose.addEventListener('click', closePreview);
       pwRerun.addEventListener('click', () => runFromUI());
@@ -6210,6 +6799,70 @@
         autoBtn.setAttribute('aria-pressed', String(prefs.autorun));
         autoChip.classList.toggle('hidden', !prefs.autorun);
       }
+
+      function applyNoLimits() {
+        noLimitsBtn.setAttribute('aria-pressed', String(prefs.noLimits));
+      }
+
+      function applySharedPc() {
+        sharedPcBtn.setAttribute('aria-pressed', String(prefs.sharedPc));
+      }
+
+      sharedPcBtn.addEventListener('click', () => {
+        closeMenu();
+        flushSave();
+        const from = pcStore();
+        prefs.sharedPc = !prefs.sharedPc;
+        const to = pcStore();
+        if (from && to && from !== to) moveUserData(from, to);
+        savePrefs();
+        applySharedPc();
+        showToast(
+          prefs.sharedPc
+            ? 'Режим общего ПК включён: код и память хранятся только в этой вкладке.'
+            : 'Режим общего ПК выключен.',
+          'info'
+        );
+      });
+
+      noLimitsBtn.addEventListener('click', () => {
+        closeMenu();
+        prefs.noLimits = !prefs.noLimits;
+        savePrefs();
+        applyNoLimits();
+        if (prefs.noLimits) {
+          showToast('Лимиты сняты. Бесконечный цикл не остановится сам и может зависнуть вкладку. Сохраняйте код заранее. Изменение применится при следующем запуске.', 'warn');
+        } else {
+          showToast('Защитные лимиты включены.', 'info');
+        }
+      });
+
+      function startNewStudentSession() {
+        closeMenu();
+        if (!window.confirm('Начать новую сессию ученика? Код в редакторе, сохранённая память и консоль будут удалены.')) return;
+
+        clearTimeout(saveTimer);
+        saveTimer = null;
+        clearTimeout(autoTimer);
+        disposeRuntime(runtime);
+        runtime = null;
+
+        ['localStorage', 'sessionStorage'].forEach(name => {
+          try {
+            forgetUserData(window[name]);
+          } catch {
+          }
+        });
+
+        editor.value = DEFAULT_CODE;
+        editor.scrollTop = 0;
+        updateAll();
+        const ok = runCode(editor.value);
+        setStatus(ok ? 'Готов к работе' : 'Ошибка в коде', ok ? 'ready' : 'error');
+        showToast('Новая сессия начата. Стартовый пример запущен.', 'success');
+      }
+
+      newSessionBtn.addEventListener('click', startNewStudentSession);
 
       fontMinus.addEventListener('click', () => {
         prefs.fontSize = Math.max(10, prefs.fontSize - 1);
@@ -6344,6 +6997,46 @@
         }
       }
 
+      // Шаблоны быстрой вставки. Символ «|» — место курсора; он удаляется при вставке.
+      const SNIPPETS = {
+        window: ['окно "|"', '  текст "Содержимое"'],
+        heading: ['заголовок "|"'],
+        text: ['текст "|"'],
+        button: ['кнопка "|"', '  нажми:', '    сообщение "Нажато!"'],
+        field: ['поле имя|'],
+        row: ['строка', '  текст "|"'],
+        if: ['если 1 == 1:', '  |'],
+        timer: ['через 1 сек:', '  |']
+      };
+
+      function insertSnippet(key) {
+        const tpl = SNIPPETS[key];
+        if (!tpl) return;
+
+        const value = editor.value;
+        const pos = editor.selectionStart;
+        const lineStart = lineStartOf(value, pos);
+        let lineEnd = value.indexOf('\n', pos);
+        if (lineEnd === -1) lineEnd = value.length;
+
+        const current = value.slice(lineStart, lineEnd);
+        const indent = current.match(/^[ \t]*/)[0];
+        const body = tpl.map(line => indent + line).join('\n');
+        const caretOffset = body.indexOf('|');
+        const text = body.replace('|', '');
+
+        if (current.trim() === '') {
+          replaceEditorRange(lineStart, lineEnd, text);
+          const caret = lineStart + caretOffset;
+          editor.setSelectionRange(caret, caret);
+        } else {
+          replaceEditorRange(lineEnd, lineEnd, '\n' + text);
+          const caret = lineEnd + 1 + caretOffset;
+          editor.setSelectionRange(caret, caret);
+        }
+        updateCursorStatus();
+      }
+
       let editorUpdateScheduled = false;
 
       function scheduleEditorUpdate() {
@@ -6435,6 +7128,11 @@
       }
 
       editor.addEventListener('input', onEditorChanged);
+
+      $('#snippetBar').addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-snippet]');
+        if (btn) insertSnippet(btn.dataset.snippet);
+      });
 
       ['keyup', 'click', 'select', 'focus', 'mouseup'].forEach(eventName => {
         editor.addEventListener(eventName, scheduleCursorUpdate);
@@ -6554,6 +7252,8 @@
         renderExamples();
         applyFontSize();
         applyAutorun();
+        applySharedPc();
+        applyNoLimits();
         applyConsoleHeight();
         setConsoleOpen(prefs.consoleOpen, false);
 
